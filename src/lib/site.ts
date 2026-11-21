@@ -141,7 +141,7 @@ export const links = {
 };
 
 /** Footer credit. Add an email address to turn the credit into a mailto link. */
-export const credit = { name: "ben.bryan.books", email: "" };
+export const credit = { name: "ben.bryan.books@gmail.com", email: "ben.bryan.books@gmail.com" };
 
 export const nav = [
   { href: "/books", label: "Books" },
