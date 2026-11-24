@@ -145,6 +145,7 @@ export const credit = { name: "ben.bryan.books@gmail.com", email: "ben.bryan.boo
 
 export const nav = [
   { href: "/books", label: "Books" },
+  { href: "/blog", label: "Blog" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
 ];

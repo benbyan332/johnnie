@@ -1,26 +1,33 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { links } from "@/lib/site";
 
-const SubscribeContext = createContext<(() => void) | null>(null);
+type SubscribeApi = { open: () => void; setSuppressed: (on: boolean) => void };
+const SubscribeContext = createContext<SubscribeApi | null>(null);
 
+/** How long after a page opens before the popup appears. 0 = straight away. */
+const POPUP_DELAY_MS = 0;
+/**
+ * false: once a visitor closes the popup it stays away for the rest of that visit
+ *        (it comes back the next time they open the site).
+ * true:  it reappears on every page they open, even after closing it.
+ */
+const REMIND_ON_EVERY_PAGE = false;
 const DISMISS_KEY = "jlw-subscribe-dismissed";
-const DISMISS_DAYS = 14;
-const POPUP_DELAY_MS = 8000;
-const MIN_SCROLL_PX = 120;
 
 const storage = {
   get(k: string) {
     try {
-      return localStorage.getItem(k);
+      return sessionStorage.getItem(k);
     } catch {
       return null;
     }
   },
   set(k: string, v: string) {
     try {
-      localStorage.setItem(k, v);
+      sessionStorage.setItem(k, v);
     } catch {
       /* storage blocked: the popup may simply show again */
     }
@@ -37,12 +44,14 @@ function closeOnBackdrop(e: React.MouseEvent<HTMLDialogElement>) {
 }
 
 /**
- * Hosts the Substack signup popup for every page. It opens once a visitor has
- * scrolled and stayed a few seconds; a visitor who closes it isn't asked again for 14 days.
+ * Hosts the Substack signup popup for every page. It opens as soon as a page loads
+ * (see POPUP_DELAY_MS and REMIND_ON_EVERY_PAGE above).
  */
 export function SubscribeProvider({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [embedLoaded, setEmbedLoaded] = useState(false);
+  const suppressed = useRef(false);
+  const pathname = usePathname();
 
   const open = useCallback(() => {
     const dlg = ref.current;
@@ -52,24 +61,27 @@ export function SubscribeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const last = Number(storage.get(DISMISS_KEY) || 0);
-    if (last && Date.now() - last < DISMISS_DAYS * 864e5) return;
+    if (suppressed.current) return;
+    if (!REMIND_ON_EVERY_PAGE && storage.get(DISMISS_KEY)) return;
+    const timer = window.setTimeout(() => {
+      if (!suppressed.current) open();
+    }, POPUP_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [open, pathname]);
 
-    let timer: number | undefined;
-    const arm = () => {
-      if (timer !== undefined || window.scrollY < MIN_SCROLL_PX) return;
-      timer = window.setTimeout(open, POPUP_DELAY_MS);
-      window.removeEventListener("scroll", arm);
-    };
-    window.addEventListener("scroll", arm, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", arm);
-      window.clearTimeout(timer);
-    };
-  }, [open]);
+  const api = useMemo<SubscribeApi>(
+    () => ({
+      open,
+      setSuppressed: (on) => {
+        suppressed.current = on;
+        if (on) ref.current?.close();
+      },
+    }),
+    [open],
+  );
 
   return (
-    <SubscribeContext.Provider value={open}>
+    <SubscribeContext.Provider value={api}>
       {children}
       <dialog
         className="subscribe"
@@ -112,7 +124,7 @@ export function SubscribeProvider({ children }: { children: ReactNode }) {
 
 /** A real link to Substack that opens the signup popup instead once the page is interactive. */
 export function SubscribeLink({ className, children }: { className?: string; children: ReactNode }) {
-  const open = useContext(SubscribeContext);
+  const api = useContext(SubscribeContext);
   return (
     <a
       href={links.substack}
@@ -120,12 +132,22 @@ export function SubscribeLink({ className, children }: { className?: string; chi
       target="_blank"
       rel="noopener"
       onClick={(e) => {
-        if (!open) return;
+        if (!api) return;
         e.preventDefault();
-        open();
+        api.open();
       }}
     >
       {children}
     </a>
   );
+}
+
+/** Rendered on pages that should never show the popup (the admin dashboard). */
+export function NoSubscribePopup() {
+  const api = useContext(SubscribeContext);
+  useEffect(() => {
+    api?.setSuppressed(true);
+    return () => api?.setSuppressed(false);
+  }, [api]);
+  return null;
 }

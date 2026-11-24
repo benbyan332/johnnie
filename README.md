@@ -1,6 +1,6 @@
 # Johnnie L. Watlington — author site
 
-Next.js 16 (App Router), React 19, TypeScript. Every page is prerendered as static HTML; the only server code is the contact form endpoint.
+Next.js 16 (App Router), React 19, TypeScript. Pages are prerendered as static HTML. Blog posts and contact messages are stored in Supabase and managed from a password-protected dashboard.
 
 ## Pages
 
@@ -12,8 +12,11 @@ Next.js 16 (App Router), React 19, TypeScript. Every page is prerendered as stat
 | `/books/blood-on-your-hands` | Book page with all 21 chapters and Chapter 1 |
 | `/about` | Full bio and timeline |
 | `/contact` | Speaking, interview and bulk-order form |
+| `/blog` | Blog posts, newest first |
+| `/blog/<post-address>` | A single post |
+| `/ledger-6q8zt3` | Admin dashboard (password): write/edit posts, read contact messages. Not linked anywhere and hidden from search engines. Change the address in `ADMIN_PATH` (`src/lib/admin-auth.ts`) **and** rename the folder `src/app/ledger-6q8zt3` to match. |
 
-The Substack signup popup appears on every page once a visitor has scrolled and stayed about 8 seconds.
+The Substack signup popup appears as soon as any page opens. Once a visitor closes it, it stays away for the rest of that visit (see the constants at the top of `src/components/Subscribe.tsx`).
 
 ## Run it
 
@@ -37,7 +40,17 @@ Environment variables:
 | `CONTACT_TO_EMAIL` | The inbox that receives contact-form messages. |
 | `CONTACT_FROM_EMAIL` | Optional. A sender on a domain verified in Resend. |
 
-Until `RESEND_API_KEY` and `CONTACT_TO_EMAIL` are set, the contact form tells visitors to reach Johnnie on Facebook instead.
+| `ADMIN_PASSWORD` | Password for the dashboard. Changing it signs everyone out. |
+| `SUPABASE_URL` | Supabase → Project Settings → API → Project URL. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API → `service_role` (or a `sb_secret_…` secret key). Server only; never prefix it with `NEXT_PUBLIC_`. |
+
+Contact messages are saved to Supabase (shown in the dashboard) and, if Resend is set up, also emailed. A message goes through if either works.
+
+### Supabase setup (once)
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. Open **SQL Editor → New query**, paste `supabase/schema.sql`, and run it. This creates the `posts` and `contact_messages` tables and the `blog-images` storage bucket.
+3. Copy the Project URL and service role key into the environment variables above and restart (or redeploy).
 
 ## Where things live
 
@@ -52,3 +65,4 @@ Until `RESEND_API_KEY` and `CONTACT_TO_EMAIL` are set, the contact form tells vi
 | Colors and type | tokens at the top of `src/app/globals.css` |
 | Styles for the inner pages, spotlight, form, footer | `src/app/pages.css` |
 | Substack popup timing | constants at the top of `src/components/Subscribe.tsx` |
+| Blog and dashboard styles | bottom of `src/app/pages.css` |
