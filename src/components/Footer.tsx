@@ -30,6 +30,9 @@ export function Footer() {
           <a href={links.substack} target="_blank" rel="noopener">Substack</a>
           <a href={links.youtube} target="_blank" rel="noopener">YouTube</a>
           <a href={links.facebook} target="_blank" rel="noopener">Facebook</a>
+          <a href={links.instagram} target="_blank" rel="noopener">Instagram</a>
+          <a href={links.threads} target="_blank" rel="noopener">Threads</a>
+          <a href={links.tiktok} target="_blank" rel="noopener">TikTok</a>
         </nav>
       </div>
       <div className="wrap foot__base">

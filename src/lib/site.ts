@@ -138,6 +138,9 @@ export const links = {
   substackEmbed: "https://johnnielwatlington.substack.com/embed",
   youtube: "https://www.youtube.com/@johnwatlington7525",
   facebook: "https://www.facebook.com/JohnnieWatlingtonRealtor",
+  threads: "https://www.threads.com/@WatlingtonJohnnie",
+  instagram: "https://www.instagram.com/WatlingtonJohnnie/",
+  tiktok: "https://www.tiktok.com/@JohnWatlington",
 };
 
 /** Footer credit. Add an email address to turn the credit into a mailto link. */
