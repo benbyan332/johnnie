@@ -19,8 +19,8 @@ const description =
   "Johnnie L. Watlington, MBA: author of Wisdom of God’s Economy and Blood on Your Hands. Biblical truth for the pulpit and the pocketbook.";
 
 export const metadata: Metadata = {
-  // Set NEXT_PUBLIC_SITE_URL to the live domain so share previews resolve correctly.
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  // Set NEXT_SITE_URL to the live domain so share previews resolve correctly.
+  metadataBase: new URL(process.env.NEXT_SITE_URL ?? "http://localhost:3000"),
   title: { default: "Johnnie L. Watlington | Author", template: "%s | Johnnie L. Watlington" },
   description,
   openGraph: {

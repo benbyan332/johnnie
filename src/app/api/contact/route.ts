@@ -60,7 +60,8 @@ export async function POST(req: Request) {
 
 async function sendEmail(m: { name: string; email: string; organization: string; reason: string; message: string }) {
   const apiKey = process.env.RESEND_API_KEY;
-  const to = process.env.CONTACT_TO_EMAIL;
+  // Lowercased: Resend's test sender rejects the account's own address if the case differs.
+  const to = process.env.CONTACT_TO_EMAIL?.trim().toLowerCase();
   if (!apiKey || !to) return false;
 
   try {

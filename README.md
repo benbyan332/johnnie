@@ -35,7 +35,7 @@ Environment variables:
 
 | Variable | Purpose |
 | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | Live domain, e.g. `https://johnniewatlington.com`. Used for link previews and the sitemap. |
+| `NEXT_SITE_URL` | Live domain, e.g. `https://johnniewatlington.com`. Used for link previews and the sitemap. |
 | `RESEND_API_KEY` | API key from [resend.com](https://resend.com) so the contact form can send email. |
 | `CONTACT_TO_EMAIL` | The inbox that receives contact-form messages. |
 | `CONTACT_FROM_EMAIL` | Optional. A sender on a domain verified in Resend. |
