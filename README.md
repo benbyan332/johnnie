@@ -14,6 +14,7 @@ Next.js 16 (App Router), React 19, TypeScript. Pages are prerendered as static H
 | `/contact` | Speaking, interview and bulk-order form |
 | `/blog` | Blog posts, newest first |
 | `/blog/<post-address>` | A single post |
+| `/ledger-6q8zt3/reset` | Choose a new dashboard password: opened from the emailed reset link ("Forgot your password?" on the sign-in page) or from "Change password" in the dashboard. Links work once, for 30 minutes. |
 | `/ledger-6q8zt3` | Admin dashboard (password): write/edit posts, read contact messages. Not linked anywhere and hidden from search engines. Change the address in `ADMIN_PATH` (`src/lib/admin-auth.ts`) **and** rename the folder `src/app/ledger-6q8zt3` to match. |
 
 The Substack signup popup appears as soon as any page opens. Once a visitor closes it, it stays away for the rest of that visit (see the constants at the top of `src/components/Subscribe.tsx`).
@@ -40,7 +41,8 @@ Environment variables:
 | `CONTACT_TO_EMAIL` | The inbox that receives contact-form messages. |
 | `CONTACT_FROM_EMAIL` | Optional. A sender on a domain verified in Resend. |
 
-| `ADMIN_PASSWORD` | Password for the dashboard. Changing it signs everyone out. |
+| `ADMIN_PASSWORD` | Starting password for the dashboard. Changing it signs everyone out. Once the password is reset or changed from the dashboard, the new one is stored (hashed) in Supabase and `ADMIN_PASSWORD` no longer works. |
+| `ADMIN_EMAIL` | Optional. Where password-reset links are sent. Defaults to `CONTACT_TO_EMAIL`. Reset needs Resend and Supabase set up, and `NEXT_SITE_URL` in production. |
 | `SUPABASE_URL` | Supabase → Project Settings → API → Project URL. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API → `service_role` (or a `sb_secret_…` secret key). Server only; never prefix it with `NEXT_PUBLIC_`. |
 
@@ -49,7 +51,7 @@ Contact messages are saved to Supabase (shown in the dashboard) and, if Resend i
 ### Supabase setup (once)
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor → New query**, paste `supabase/schema.sql`, and run it. This creates the `posts` and `contact_messages` tables and the `blog-images` storage bucket.
+2. Open **SQL Editor → New query**, paste `supabase/schema.sql`, and run it. This creates the `posts`, `contact_messages` and `admin_settings` tables and the `blog-images` storage bucket.
 3. Copy the Project URL and service role key into the environment variables above and restart (or redeploy).
 
 ## Where things live

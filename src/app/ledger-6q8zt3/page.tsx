@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ADMIN_PATH, adminConfigured, isAdmin } from "@/lib/admin-auth";
+import { ADMIN_PATH, adminConfigured, isAdmin, maskedResetEmail, resetAvailable } from "@/lib/admin-auth";
 import { formatDate, type ContactMessage, type Post } from "@/lib/posts";
 import { db, supabaseConfigured } from "@/lib/supabase";
 import { deleteMessage, deletePost, logout, setMessageRead } from "./actions";
@@ -11,10 +11,11 @@ const savedNotes: Record<string, string> = {
   published: "Post saved and published.",
   draft: "Draft saved. It isn’t visible on the website.",
   deleted: "Post deleted.",
+  password: "Password changed. You’re signed in with the new one.",
 };
 
 export default async function Dashboard({ searchParams }: Props) {
-  if (!adminConfigured()) {
+  if (!(await adminConfigured())) {
     return (
       <Shell>
         <h1 className="admin__title">Dashboard</h1>
@@ -25,7 +26,7 @@ export default async function Dashboard({ searchParams }: Props) {
   if (!(await isAdmin())) {
     return (
       <Shell>
-        <LoginForm />
+        <LoginForm resetTo={resetAvailable() ? maskedResetEmail() : null} />
       </Shell>
     );
   }
@@ -176,11 +177,16 @@ function Top() {
   return (
     <div className="admin__top">
       <h1 className="admin__title">Dashboard</h1>
-      <form action={logout}>
-        <button className="btn btn--line btn--sm" type="submit">
-          Sign out
-        </button>
-      </form>
+      <div className="admin__rowactions">
+        <Link className="btn btn--line btn--sm" href={`${ADMIN_PATH}/reset`}>
+          Change password
+        </Link>
+        <form action={logout}>
+          <button className="btn btn--line btn--sm" type="submit">
+            Sign out
+          </button>
+        </form>
+      </div>
     </div>
   );
 }

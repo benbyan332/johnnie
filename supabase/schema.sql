@@ -33,12 +33,23 @@ create table if not exists public.contact_messages (
 );
 create index if not exists contact_messages_created_idx on public.contact_messages (created_at desc);
 
+-- Dashboard password after a reset (scrypt hash) and the pending reset link (hash only).
+-- One row, id = 1. While password_hash is empty, ADMIN_PASSWORD is the password.
+create table if not exists public.admin_settings (
+  id               int primary key default 1 check (id = 1),
+  password_hash    text,
+  reset_token_hash text,
+  reset_expires_at timestamptz,
+  updated_at       timestamptz not null default now()
+);
+
 alter table public.posts enable row level security;
 alter table public.contact_messages enable row level security;
+alter table public.admin_settings enable row level security;
 
 -- Newer Supabase projects don't grant API roles access to new tables automatically.
 -- Only the server's service role gets access; anon/authenticated get nothing.
-grant select, insert, update, delete on public.posts, public.contact_messages to service_role;
+grant select, insert, update, delete on public.posts, public.contact_messages, public.admin_settings to service_role;
 
 -- Public bucket for blog cover images (anyone can view; only the server can upload).
 insert into storage.buckets (id, name, public)

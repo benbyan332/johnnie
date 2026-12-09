@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import type { Post } from "@/lib/posts";
-import { login, savePost } from "./actions";
+import { changePassword, login, requestReset, savePost } from "./actions";
 
 function Submit({ children, pending: pendingLabel, className = "btn btn--green" }: { children: string; pending: string; className?: string }) {
   const { pending } = useFormStatus();
@@ -14,17 +14,74 @@ function Submit({ children, pending: pendingLabel, className = "btn btn--green" 
   );
 }
 
-export function LoginForm() {
+export function LoginForm({ resetTo }: { resetTo: string | null }) {
   const [state, action] = useActionState(login, undefined);
   return (
+    <div className="admin__login">
+      <form className="form" action={action}>
+        <h1 className="admin__title">Dashboard</h1>
+        <label>
+          <span>Password</span>
+          <input name="password" type="password" required autoComplete="current-password" autoFocus />
+        </label>
+        <div className="form__actions">
+          <Submit pending="Checking…">Sign in</Submit>
+          {state?.error && (
+            <p className="form__error" role="alert">
+              {state.error}
+            </p>
+          )}
+        </div>
+      </form>
+      {resetTo && <ForgotPassword resetTo={resetTo} />}
+    </div>
+  );
+}
+
+function ForgotPassword({ resetTo }: { resetTo: string }) {
+  const [state, action] = useActionState(requestReset, undefined);
+  return (
+    <details className="admin__forgot">
+      <summary>Forgot your password?</summary>
+      {state?.sent ? (
+        <p className="admin__note" role="status">
+          {state.sent}
+        </p>
+      ) : (
+        <form className="form" action={action}>
+          <p>We’ll email a link to {resetTo} so you can choose a new password.</p>
+          <div className="form__actions">
+            <Submit pending="Sending…" className="btn btn--line">
+              Email me a reset link
+            </Submit>
+            {state?.error && (
+              <p className="form__error" role="alert">
+                {state.error}
+              </p>
+            )}
+          </div>
+        </form>
+      )}
+    </details>
+  );
+}
+
+/** New password form: from an emailed reset link (token) or while signed in. */
+export function NewPasswordForm({ token, minLength }: { token?: string; minLength: number }) {
+  const [state, action] = useActionState(changePassword, undefined);
+  return (
     <form className="form admin__login" action={action}>
-      <h1 className="admin__title">Dashboard</h1>
+      {token && <input type="hidden" name="token" value={token} />}
       <label>
-        <span>Password</span>
-        <input name="password" type="password" required autoComplete="current-password" autoFocus />
+        <span>New password (at least {minLength} characters)</span>
+        <input name="password" type="password" required minLength={minLength} maxLength={200} autoComplete="new-password" autoFocus />
+      </label>
+      <label>
+        <span>Type it again</span>
+        <input name="confirm" type="password" required minLength={minLength} maxLength={200} autoComplete="new-password" />
       </label>
       <div className="form__actions">
-        <Submit pending="Checking…">Sign in</Submit>
+        <Submit pending="Saving…">Save new password</Submit>
         {state?.error && (
           <p className="form__error" role="alert">
             {state.error}

@@ -299,3 +299,7 @@
 .form input[type="file"] { background: transparent; border: 0; padding: 0; }
 .editor__check { display: flex; align-items: center; font-size: var(--fs-sm); }
 .editor__publish { font-size: var(--fs-base); }
+.admin__forgot { margin-top: 1.6rem; font-size: var(--fs-sm); }
+.admin__forgot summary { cursor: pointer; color: var(--forest); }
+.admin__forgot .form { margin-top: .8rem; gap: 14px; }
+.admin__forgot p { margin: 0; color: var(--ink-soft); }

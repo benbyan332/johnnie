@@ -1,19 +1,33 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { ADMIN_PATH, adminConfigured, endSession, passwordMatches, requireAdmin, startSession } from "@/lib/admin-auth";
+import {
+  ADMIN_PATH,
+  MIN_PASSWORD_LENGTH,
+  adminConfigured,
+  endSession,
+  isAdmin,
+  maskedResetEmail,
+  passwordMatches,
+  requireAdmin,
+  resetTokenValid,
+  sendResetLink,
+  setPassword,
+  startSession,
+} from "@/lib/admin-auth";
 import { slugify } from "@/lib/posts";
 import { COVER_BUCKET, db } from "@/lib/supabase";
 
-export type FormState = { error?: string } | undefined;
+export type FormState = { error?: string; sent?: string } | undefined;
 
 /* ---------- Sign in / out ---------- */
 
 export async function login(_prev: FormState, formData: FormData): Promise<FormState> {
-  if (!adminConfigured()) return { error: "ADMIN_PASSWORD isn’t set on the server yet." };
+  if (!(await adminConfigured())) return { error: "ADMIN_PASSWORD isn’t set on the server yet." };
   const attempt = String(formData.get("password") ?? "");
-  if (!passwordMatches(attempt)) {
+  if (!(await passwordMatches(attempt))) {
     await new Promise((r) => setTimeout(r, 1200)); // slow down guessing
     return { error: "That password isn’t right." };
   }
@@ -24,6 +38,51 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
 export async function logout() {
   await endSession();
   redirect(ADMIN_PATH);
+}
+
+/* ---------- Password reset ---------- */
+
+/**
+ * The link in the email must point at the real site. In production it comes only from
+ * NEXT_SITE_URL: trusting the request's Host header would let anyone make the email
+ * carry a link to their own domain.
+ */
+async function siteUrl() {
+  const fromEnv = process.env.NEXT_SITE_URL?.trim();
+  if (fromEnv) return fromEnv;
+  if (process.env.NODE_ENV === "production") return null;
+  const h = await headers();
+  return `http://${h.get("host") ?? "localhost:3000"}`;
+}
+
+export async function requestReset(_prev: FormState): Promise<FormState> {
+  const base = await siteUrl();
+  if (!base) return { error: "Set NEXT_SITE_URL to the site’s address so the reset link points at it." };
+  const error = await sendResetLink(base);
+  if (error) return { error };
+  return { sent: `A reset link is on its way to ${maskedResetEmail()}. It works once, for 30 minutes.` };
+}
+
+/** Sets a new password, from a reset link (token) or while signed in. */
+export async function changePassword(_prev: FormState, formData: FormData): Promise<FormState> {
+  const token = String(formData.get("token") ?? "");
+  const signedIn = await isAdmin();
+  if (!signedIn && !(await resetTokenValid(token)))
+    return { error: "This reset link has expired or was already used. Ask for a new one from the sign-in page." };
+
+  const pw = String(formData.get("password") ?? "");
+  const confirm = String(formData.get("confirm") ?? "");
+  if (pw.length < MIN_PASSWORD_LENGTH) return { error: `Use at least ${MIN_PASSWORD_LENGTH} characters.` };
+  if (pw.length > 200) return { error: "That password is too long." };
+  if (pw !== confirm) return { error: "The two passwords don’t match." };
+
+  try {
+    await setPassword(pw);
+    await startSession(); // re-sign with the new password; every other session is now signed out
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "The new password wasn’t saved." };
+  }
+  redirect(`${ADMIN_PATH}?saved=password`);
 }
 
 /* ---------- Posts ---------- */
